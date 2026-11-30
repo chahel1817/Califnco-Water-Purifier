@@ -1,0 +1,9 @@
+{
+  "name": "califnco-scripts",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "firebase": "^11.0.0"
+  }
+}
