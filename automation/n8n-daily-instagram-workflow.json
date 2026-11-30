@@ -1,0 +1,54 @@
+{
+  "name": "Califnco Daily Instagram + WhatsApp Status",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "0 10 * * *" }]
+        }
+      },
+      "name": "Daily 10 AM IST Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={{$env.GEMINI_API_KEY}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"contents\":[{\"parts\":[{\"text\":\"Write a short engaging Instagram caption with 8 relevant hashtags for a water purifier product: \" + $json.product_name + \" priced at Rs.\" + $json.price}]}]}"
+      },
+      "name": "Generate Caption (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.HF_API_TOKEN}}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"inputs\":\"Studio product photography of a sleek modern RO water purifier, clean minimalist kitchen counter, bright natural lighting, photorealistic, 4k\"}"
+      },
+      "name": "Generate Image (Hugging Face)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Daily 10 AM IST Trigger": {
+      "main": [[{ "node": "Generate Caption (Gemini)", "type": "main", "index": 0 }]]
+    },
+    "Generate Caption (Gemini)": {
+      "main": [[{ "node": "Generate Image (Hugging Face)", "type": "main", "index": 0 }]]
+    }
+  }
+}
