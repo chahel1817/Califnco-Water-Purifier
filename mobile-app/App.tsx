@@ -126,9 +126,21 @@ export default function App() {
         if (unsubProfile) unsubProfile();
         return;
       }
-      unsubProfile = onSnapshot(doc(db, "users", fbUser.uid), (snap) => {
+      unsubProfile = onSnapshot(doc(db, "users", fbUser.uid), async (snap) => {
         if (snap.exists()) {
           setUserProfile(snap.data() as AppUser);
+        } else {
+          const fallback: AppUser = {
+            uid: fbUser.uid,
+            name: fbUser.email?.split("@")[0] || "Customer",
+            email: fbUser.email || "",
+            phone: "",
+            role: "Customer",
+            referralCode: `CAL-${fbUser.uid.slice(0, 6).toUpperCase()}`,
+            createdAt: new Date().toISOString(),
+          };
+          await setDoc(doc(db, "users", fbUser.uid), fallback, { merge: true });
+          setUserProfile(fallback);
         }
         setAuthLoading(false);
       });
@@ -226,12 +238,13 @@ export default function App() {
           email: cleanEmail,
           phone: digitsOnly,
           role,
-          dealerStatus: role === "Dealer" ? "pending" : undefined,
-          businessName: role === "Dealer" ? businessName.trim() : undefined,
+          ...(role === "Dealer"
+            ? { dealerStatus: "pending" as const, businessName: businessName.trim() }
+            : {}),
           referralCode: `CAL-${cred.user.uid.slice(0, 6).toUpperCase()}`,
           createdAt: new Date().toISOString(),
         };
-        await setDoc(doc(db, "users", cred.user.uid), profile);
+        await setDoc(doc(db, "users", cred.user.uid), profile, { merge: true });
       } else {
         await signInWithEmailAndPassword(auth, cleanEmail, password);
       }
