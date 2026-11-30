@@ -1,5 +1,5 @@
 import React from "react";
-import { Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Modal, Platform, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { WebView } from "react-native-webview";
 
 interface Props {
@@ -22,7 +22,7 @@ export default function RazorpayModal({
   onCancel,
 }: Props) {
   const keyId = process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID || "";
-  const isKeyConfigured = keyId.startsWith("rzp_test_");
+  const isKeyConfigured = keyId.startsWith("rzp_test_") && Platform.OS !== "web";
 
   const html = `
     <!DOCTYPE html>
@@ -93,7 +93,9 @@ export default function RazorpayModal({
           <View style={styles.fallback}>
             <Text style={styles.fallbackTitle}>Razorpay Test Mode Ready</Text>
             <Text style={styles.fallbackSub}>
-              Add EXPO_PUBLIC_RAZORPAY_KEY_ID=rzp_test_... in mobile-app/.env to open the live Razorpay Test gateway, or simulate a test payment below.
+              {Platform.OS === "web"
+                ? "Web preview uses Test Mode simulation. On Android, add EXPO_PUBLIC_RAZORPAY_KEY_ID=rzp_test_... to open the live Razorpay Test gateway."
+                : "Add EXPO_PUBLIC_RAZORPAY_KEY_ID=rzp_test_... in mobile-app/.env to open the live Razorpay Test gateway, or simulate a test payment below."}
             </Text>
             <Text style={styles.amount}>Amount: ₹{amount.toLocaleString("en-IN")}</Text>
             <TouchableOpacity
