@@ -5,6 +5,7 @@ import {
   FlatList,
   Image,
   Modal,
+  Platform,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -66,6 +67,16 @@ export default function App() {
   const [role, setRole] = useState<UserRole>("Customer");
   const [businessName, setBusinessName] = useState("");
   const [referralInput, setReferralInput] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+
+  const notify = (title: string, msg: string) => {
+    if (Platform.OS === "web") {
+      window.alert(`${title}: ${msg}`);
+    } else {
+      Alert.alert(title, msg);
+    }
+  };
 
   // App state
   const [tab, setTab] = useState<Tab>("catalog");
@@ -168,22 +179,52 @@ export default function App() {
   }, [userProfile]);
 
   const handleAuth = async () => {
+    setAuthError("");
     if (!isFirebaseConfigured) {
-      Alert.alert("Firebase Missing", "Add EXPO_PUBLIC_FIREBASE_* keys in mobile-app/.env");
+      const msg = "Add EXPO_PUBLIC_FIREBASE_* keys in mobile-app/.env";
+      setAuthError(msg);
+      notify("Firebase Missing", msg);
       return;
     }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      setAuthError("Please enter a valid email address (e.g. name@example.com).");
+      return;
+    }
+
+    if (password.length < 6 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setAuthError("Password must be at least 6 characters and include a letter and a number.");
+      return;
+    }
+
+    if (isSignup) {
+      if (name.trim().length < 2) {
+        setAuthError("Please enter your full name (at least 2 characters).");
+        return;
+      }
+      const digitsOnly = phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+      if (!/^[6-9]\d{9}$/.test(digitsOnly)) {
+        setAuthError("Please enter a valid 10-digit Indian mobile number.");
+        return;
+      }
+      if (role === "Dealer" && businessName.trim().length < 2) {
+        setAuthError("Please enter your Business / Shop Name for Dealer registration.");
+        return;
+      }
+    }
+
+    setAuthSubmitting(true);
     try {
       if (isSignup) {
-        if (!name.trim() || !email.trim() || !password.trim()) {
-          Alert.alert("Missing fields", "Please enter name, email, and password.");
-          return;
-        }
-        const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        const digitsOnly = phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+        const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
         const profile: AppUser = {
           uid: cred.user.uid,
           name: name.trim(),
-          email: email.trim().toLowerCase(),
-          phone: phone.trim(),
+          email: cleanEmail,
+          phone: digitsOnly,
           role,
           dealerStatus: role === "Dealer" ? "pending" : undefined,
           businessName: role === "Dealer" ? businessName.trim() : undefined,
@@ -192,11 +233,14 @@ export default function App() {
         };
         await setDoc(doc(db, "users", cred.user.uid), profile);
       } else {
-        await signInWithEmailAndPassword(auth, email.trim(), password);
+        await signInWithEmailAndPassword(auth, cleanEmail, password);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Authentication failed";
-      Alert.alert("Auth Error", msg);
+      setAuthError(msg);
+      notify("Auth Error", msg);
+    } finally {
+      setAuthSubmitting(false);
     }
   };
 
@@ -277,15 +321,15 @@ export default function App() {
 
       setCart([]);
       setTab("orders");
-      Alert.alert("Order Placed!", `Order ID: ${orderRef.id}`);
+      notify("Order Placed!", `Order ID: ${orderRef.id}`);
     } catch (err: unknown) {
-      Alert.alert("Order Error", err instanceof Error ? err.message : "Failed to place order");
+      notify("Order Error", err instanceof Error ? err.message : "Failed to place order");
     }
   };
 
   const handleBookService = async () => {
     if (!userProfile || !srvProduct.trim() || !srvAddress.trim()) {
-      Alert.alert("Missing details", "Enter product name and service address.");
+      notify("Missing details", "Enter product name and service address.");
       return;
     }
     try {
@@ -301,9 +345,9 @@ export default function App() {
         createdAt: new Date().toISOString(),
       });
       setSrvProduct("");
-      Alert.alert("Service Booked", "Your request is live on the Admin Service Desk.");
+      notify("Service Booked", "Your request is live on the Admin Service Desk.");
     } catch (err: unknown) {
-      Alert.alert("Error", err instanceof Error ? err.message : "Booking failed");
+      notify("Error", err instanceof Error ? err.message : "Booking failed");
     }
   };
 
@@ -413,11 +457,31 @@ export default function App() {
             style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]}
           />
 
-          <TouchableOpacity style={styles.primaryBtn} onPress={handleAuth}>
-            <Text style={styles.primaryBtnText}>{isSignup ? "Create Account" : "Sign In"}</Text>
+          {authError ? (
+            <View style={{ backgroundColor: "#fee2e2", borderColor: "#fca5a5", borderWidth: 1, borderRadius: 10, padding: 10, marginBottom: 10 }}>
+              <Text style={{ color: "#b91c1c", fontSize: 13, fontWeight: "600" }}>{authError}</Text>
+            </View>
+          ) : null}
+
+          <TouchableOpacity
+            style={[styles.primaryBtn, authSubmitting && { opacity: 0.7 }]}
+            onPress={handleAuth}
+            disabled={authSubmitting}
+          >
+            {authSubmitting ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.primaryBtnText}>{isSignup ? "Create Account" : "Sign In"}</Text>
+            )}
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => setIsSignup(!isSignup)} style={{ marginTop: 16 }}>
+          <TouchableOpacity
+            onPress={() => {
+              setIsSignup(!isSignup);
+              setAuthError("");
+            }}
+            style={{ marginTop: 16 }}
+          >
             <Text style={{ color: colors.primary, textAlign: "center", fontWeight: "600" }}>
               {isSignup ? "Already have an account? Sign In" : "New here? Register as Customer or Dealer"}
             </Text>
