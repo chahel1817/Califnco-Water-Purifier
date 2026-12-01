@@ -6,7 +6,6 @@ import {
   Image,
   Modal,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Switch,
@@ -15,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -53,7 +53,7 @@ import type {
 type Tab = "catalog" | "cart" | "orders" | "service" | "profile";
 const CATEGORIES = ["All", "Purifiers", "Dispensers", "Pumps", "Filters", "Spares"] as const;
 
-export default function App() {
+function AppContent() {
   const [dark, setDark] = useState(false);
   const [showWelcomeHero, setShowWelcomeHero] = useState(true);
   const [authLoading, setAuthLoading] = useState(true);
@@ -168,26 +168,23 @@ export default function App() {
     });
 
     const unsubOrders = onSnapshot(
-      query(
-        collection(db, "orders"),
-        where("userId", "==", userProfile.uid),
-        orderBy("createdAt", "desc")
-      ),
+      query(collection(db, "orders"), where("userId", "==", userProfile.uid)),
       (snap) => {
-        setOrders(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Order, "id">) })));
+        const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Order, "id">) }));
+        list.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+        setOrders(list);
       }
     );
 
     const unsubServices = onSnapshot(
-      query(
-        collection(db, "serviceBookings"),
-        where("userId", "==", userProfile.uid),
-        orderBy("createdAt", "desc")
-      ),
+      query(collection(db, "serviceBookings"), where("userId", "==", userProfile.uid)),
       (snap) => {
-        setServices(
-          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ServiceBooking, "id">) }))
-        );
+        const list = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<ServiceBooking, "id">),
+        }));
+        list.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+        setServices(list);
       }
     );
 
@@ -1031,6 +1028,14 @@ export default function App() {
         onCancel={() => setRazorpayOpen(false)}
       />
     </SafeAreaView>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppContent />
+    </SafeAreaProvider>
   );
 }
 
