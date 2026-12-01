@@ -544,7 +544,10 @@ export default function App() {
 
   // Editorial Welcome Hero Screen (matches middle screen of reference UI)
   if (showWelcomeHero) {
-    const heroImg = products[0]?.imageUrl;
+    const heroSource =
+      userProfile.role === "Dealer"
+        ? require("./assets/hero-dealer.jpg")
+        : require("./assets/hero-customer.jpg");
     return (
       <SafeAreaView style={[styles.flex, { backgroundColor: dark ? "#121C16" : "#E5ECD9" }]}>
         <StatusBar style={dark ? "light" : "dark"} />
@@ -559,18 +562,16 @@ export default function App() {
           </View>
 
           <View style={styles.heroVisualBox}>
-            {heroImg ? (
-              <Image source={{ uri: heroImg }} style={styles.heroImage} />
-            ) : (
-              <Ionicons name="water" size={120} color={colors.cta} />
-            )}
+            <Image source={heroSource} style={styles.heroImage} />
           </View>
 
           <TouchableOpacity
             style={[styles.pillCta, { backgroundColor: colors.cta }]}
             onPress={() => setShowWelcomeHero(false)}
           >
-            <Text style={[styles.pillCtaText, { color: colors.ctaText }]}>Go Shopping</Text>
+            <Text style={[styles.pillCtaText, { color: colors.ctaText }]}>
+              {userProfile.role === "Dealer" ? "Browse Wholesale" : "Go Shopping"}
+            </Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
