@@ -88,19 +88,20 @@ const CATALOG = [
   ["Califnco Float Valve + High-Pressure Switch", "Spares", 349, 200, 90, "Auto tank-full cutoff float & HP switch for RO purifiers."],
 ];
 
-const CATEGORY_IMG = {
-  Purifiers: "https://images.unsplash.com/photo-1585421514738-01798e348b17?auto=format&fit=crop&w=600&q=80",
-  Dispensers: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=600&q=80",
-  Pumps: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80",
-  Filters: "https://images.unsplash.com/photo-1563453392212-326f5e854473?auto=format&fit=crop&w=600&q=80",
-  Spares: "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=600&q=80",
-};
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const UNIQUE_IMAGES = require("./unique-images.json");
 
 async function seed() {
-  console.log(`Seeding ${CATALOG.length} products into Firestore...`);
+  console.log(`Seeding ${CATALOG.length} products with unique images into Firestore...`);
+  const catIndex = { Purifiers: 0, Dispensers: 0, Pumps: 0, Filters: 0, Spares: 0 };
   for (let i = 0; i < CATALOG.length; i++) {
     const [name, category, retailPrice, wholesalePrice, stock, description] = CATALOG[i];
     const id = `prod_${String(i + 1).padStart(3, "0")}`;
+    const imgList = UNIQUE_IMAGES[category] || [];
+    const idx = catIndex[category] || 0;
+    catIndex[category] = idx + 1;
+    const imageUrl = imgList[idx % imgList.length];
     await setDoc(doc(db, "products", id), {
       id,
       name,
@@ -109,11 +110,11 @@ async function seed() {
       wholesalePrice,
       stock,
       description,
-      imageUrl: CATEGORY_IMG[category],
+      imageUrl,
       createdAt: new Date().toISOString(),
     });
   }
-  console.log("Done! Seeded", CATALOG.length, "products.");
+  console.log("Done! Seeded", CATALOG.length, "products with unique images.");
   process.exit(0);
 }
 
@@ -121,3 +122,4 @@ seed().catch((err) => {
   console.error("Seed failed:", err);
   process.exit(1);
 });
+
