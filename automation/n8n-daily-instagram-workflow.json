@@ -27,17 +27,17 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.HF_API_TOKEN}}" }]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"inputs\":\"Studio product photography of a sleek modern RO water purifier, clean minimalist kitchen counter, bright natural lighting, photorealistic, 4k\"}"
+        "method": "GET",
+        "url": "https://image.pollinations.ai/prompt/Studio%20product%20photography%20of%20a%20sleek%20modern%20RO%20water%20purifier%20on%20a%20minimalist%20kitchen%20counter%2C%20bright%20natural%20lighting%2C%20photorealistic?width=1024&height=1024&nologo=true",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
       },
-      "name": "Generate Image (Hugging Face)",
+      "name": "Generate Image (AI)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [720, 300]
@@ -48,8 +48,7 @@
       "main": [[{ "node": "Generate Caption (Gemini)", "type": "main", "index": 0 }]]
     },
     "Generate Caption (Gemini)": {
-      "main": [[{ "node": "Generate Image (Hugging Face)", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Generate Image (AI)", "type": "main", "index": 0 }]]
     }
   }
 }
-
