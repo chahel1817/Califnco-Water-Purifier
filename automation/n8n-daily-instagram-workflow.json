@@ -23,7 +23,7 @@
       "name": "Generate Caption (Gemini)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 300]
+      "position": [440, 300]
     },
     {
       "parameters": {
@@ -40,7 +40,43 @@
       "name": "Generate Image (AI)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [720, 300]
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{$env.IG_USER_ID}}/media",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ image_url: 'https://image.pollinations.ai/prompt/Studio%20product%20photography%20of%20a%20sleek%20modern%20RO%20water%20purifier%20on%20a%20minimalist%20kitchen%20counter%2C%20bright%20natural%20lighting%2C%20photorealistic?width=1024&height=1024&nologo=true', caption: $('Generate Caption (Gemini)').item.json.candidates[0].content.parts[0].text, access_token: $env.IG_ACCESS_TOKEN }) }}"
+      },
+      "name": "Instagram Create Media",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 300]
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "name": "Wait 5s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1140, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{$env.IG_USER_ID}}/media_publish",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ creation_id: $json.id, access_token: $env.IG_ACCESS_TOKEN }) }}"
+      },
+      "name": "Instagram Publish",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1360, 300]
     }
   ],
   "connections": {
@@ -49,6 +85,15 @@
     },
     "Generate Caption (Gemini)": {
       "main": [[{ "node": "Generate Image (AI)", "type": "main", "index": 0 }]]
+    },
+    "Generate Image (AI)": {
+      "main": [[{ "node": "Instagram Create Media", "type": "main", "index": 0 }]]
+    },
+    "Instagram Create Media": {
+      "main": [[{ "node": "Wait 5s", "type": "main", "index": 0 }]]
+    },
+    "Wait 5s": {
+      "main": [[{ "node": "Instagram Publish", "type": "main", "index": 0 }]]
     }
   }
 }
