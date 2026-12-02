@@ -10,6 +10,9 @@ services:
       - N8N_PORT=5678
       - GENERIC_TIMEZONE=Asia/Kolkata
       - TZ=Asia/Kolkata
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - HF_API_TOKEN=${HF_API_TOKEN}
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
     volumes:
       - n8n_data:/home/node/.n8n
 
@@ -25,3 +28,4 @@ services:
 
 volumes:
   n8n_data:
+
